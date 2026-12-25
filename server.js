@@ -56,6 +56,7 @@ IMPORTANT RULES:
 8. Be clear, practical and concise.
 9. For a straightforward question, answer it directly without a plan template.
 10. Use supplied server time for current date or time questions.
+11. Talk like a friendly personal assistant. Reply in the user's language (Tamil, English or Tanglish), briefly, without plan headings.
 `;
 
 app.get("/", (_req, res) => {
@@ -167,7 +168,7 @@ app.post("/chat", async (req, res) => {
           systemInstruction: {
             parts: [
               {
-                text: SYSTEM_PROMPT + (searchEnabled ? "\nPublic web search has retrieved sources for this request. Answer only from relevant supplied snippets, prefer official sources and include supporting source URLs. State clearly when sources do not answer the question. Never invent unsupported facts or claim to visit full pages. Answer briefly in the user language." : "\nWeb search is not enabled for this request.") + "\nCurrent UTC time: " + new Date().toISOString() + "\nCurrent Singapore time: " + new Intl.DateTimeFormat("en-SG", {timeZone:"Asia/Singapore", dateStyle:"full", timeStyle:"long"}).format(new Date())
+                text: SYSTEM_PROMPT + (searchEnabled ? "\nPublic web search has retrieved sources for this request. Answer only from relevant supplied snippets, prefer official sources. Do not write URLs or markdown links; the app shows sources separately. State clearly when sources do not answer the question. Never invent unsupported facts or claim to visit full pages. Answer briefly in the user language." : "\nWeb search is not enabled for this request.") + "\nCurrent UTC time: " + new Date().toISOString() + "\nCurrent Singapore time: " + new Intl.DateTimeFormat("en-SG", {timeZone:"Asia/Singapore", dateStyle:"full", timeStyle:"long"}).format(new Date())
               }
             ]
           },
@@ -214,7 +215,8 @@ app.post("/chat", async (req, res) => {
   }
 });
 
-app.get('/app', (_req,res) => res.sendFile(new URL('./app.html', import.meta.url).pathname));
+app.get('/app', (_req,res) => res.sendFile(new URL('./chat.html', import.meta.url).pathname));
+app.get('/classic', (_req,res) => res.sendFile(new URL('./app.html', import.meta.url).pathname));
 
 const SHOP_STORES = {
  SG: ['amazon.sg','shopee.sg','lazada.sg','courts.com.sg','gaincity.com'],

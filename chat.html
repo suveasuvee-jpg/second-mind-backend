@@ -1,0 +1,72 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#087f5b"><title>2ndU</title>
+<style>
+:root{--bg:#fff;--fg:#17201d;--soft:#f0f3f2;--a:#087f5b;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#1d2321;--fg:#e9efed;--soft:#2b3330;--a:#3fc295;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;height:100dvh;display:flex;flex-direction:column;background:var(--bg);color:var(--fg);font:16px/1.65 system-ui,sans-serif}
+header{display:flex;align-items:center;gap:8px;padding:10px 14px}header b{font-size:19px;margin-right:auto}
+button,a.b{font:inherit;font-size:14px;color:var(--fg);background:var(--soft);border:0;border-radius:20px;padding:7px 13px;cursor:pointer;text-decoration:none}
+button.on{background:var(--a);color:var(--bg)}
+main{flex:1;overflow-y:auto;padding:0 16px}#log{max-width:720px;margin:auto}
+.m{margin:18px 0;white-space:pre-wrap;overflow-wrap:anywhere}.u{background:var(--soft);border-radius:20px;padding:9px 16px;width:fit-content;max-width:85%;margin-left:auto}
+.s{font-size:13px;display:flex;flex-wrap:wrap;gap:6px}.s a{color:var(--a)}
+#hi{text-align:center;font-size:26px;margin-top:28vh}
+footer{width:100%;max-width:752px;margin:auto;padding:8px 14px calc(12px + env(safe-area-inset-bottom))}
+#bar{display:flex;align-items:flex-end;gap:6px;background:var(--soft);border-radius:28px;padding:8px}
+textarea{flex:1;min-width:0;border:0;background:none;color:inherit;font:inherit;resize:none;outline:0;padding:6px 10px;max-height:130px}
+#bar button{width:40px;height:40px;padding:0;font-size:18px}#mic{background:var(--bg)}#mic.on,#send{background:var(--a);color:var(--bg)}
+</style></head><body>
+<header><b>2ndU</b><button id="lang"></button><button id="voice">🔈 Voice</button><button id="new">New chat</button><a class="b" href="/classic">Tools</a></header>
+<main><div id="log" aria-live="polite"></div></main>
+<footer><div id="bar"><button id="mic" aria-label="Speak">🎤</button><textarea id="q" rows="1" placeholder="Message 2ndU"></textarea><button id="send" aria-label="Send">↑</button></div></footer>
+<script>
+const $=i=>document.getElementById(i);
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let chat=load("2ndu_chat",[]),lang=load("2ndu_lang","ta-IN"),talk=load("2ndu_voice",false),busy=false,rec=null;
+function bubble(role,text,sources){
+  $("hi")?.remove();
+  const d=document.createElement("div");d.className="m"+(role==="user"?" u":"");
+  d.textContent=text.replace(/\(?\[([^\]]+)\]\(https?:[^)]*\)\)?/g,"").replace(/\*\*/g,"");
+  if(sources?.length){const s=document.createElement("div");s.className="s";
+    sources.slice(0,4).forEach(x=>{if(!/^https?:/i.test(x.url))return;const a=document.createElement("a");a.href=x.url;a.target="_blank";a.rel="noopener";a.textContent=new URL(x.url).hostname.replace("www.","");s.append(a)});d.append(s)}
+  $("log").append(d);d.scrollIntoView();return d;
+}
+function home(){$("log").innerHTML='<div id="hi">வணக்கம்! How can I help?</div>'}
+function labels(){$("lang").textContent=lang==="ta-IN"?"தமிழ்":"English";$("voice").className=talk?"on":""}
+function speak(t){
+  if(!window.speechSynthesis)return;speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(t.replace(/\[[^\]]*\]\([^)]*\)|https?:\S+|[*#_`()]/g,""));
+  u.lang=/[\u0B80-\u0BFF]/.test(t)?"ta-IN":"en-SG";speechSynthesis.speak(u);
+}
+async function send(){
+  const text=$("q").value.trim();if(!text||busy)return;
+  busy=true;$("q").value="";const past=chat.slice(-12).map(({role,content})=>({role,content}));
+  bubble("user",text);const wait=bubble("model","…");
+  try{
+    const r=await fetch("/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:text,history:past})});
+    const j=await r.json();if(!j.ok)throw new Error(j.error);
+    wait.remove();bubble("model",j.reply,j.sources);
+    chat.push({role:"user",content:text},{role:"model",content:j.reply,sources:j.sources});chat=chat.slice(-40);save("2ndu_chat",chat);
+    if(talk)speak(j.reply);
+  }catch(e){wait.textContent="Error: "+e.message;$("q").value=text}
+  busy=false;
+}
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+$("mic").onclick=()=>{
+  if(rec){rec.stop();return}
+  if(!SR){bubble("model","Voice input is not supported here. Use Chrome.");return}
+  window.speechSynthesis?.cancel();
+  rec=new SR();rec.lang=lang;rec.interimResults=true;$("mic").className="on";
+  let final=false;
+  rec.onresult=e=>{$("q").value=[...e.results].map(x=>x[0].transcript).join("");final=e.results[e.results.length-1].isFinal};
+  rec.onerror=e=>bubble("model","Mic error: "+e.error);
+  rec.onend=()=>{rec=null;$("mic").className="";if(final){talk=true;labels();send()}};
+  rec.start();
+};
+$("send").onclick=send;
+$("q").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();send()}};
+$("lang").onclick=()=>{lang=lang==="ta-IN"?"en-SG":"ta-IN";save("2ndu_lang",lang);labels()};
+$("voice").onclick=()=>{talk=!talk;save("2ndu_voice",talk);labels();if(!talk)window.speechSynthesis?.cancel()};
+$("new").onclick=()=>{if(busy)return;chat=[];save("2ndu_chat",chat);home()};
+labels();chat.length?chat.forEach(m=>bubble(m.role,m.content,m.sources)):home();
+</script></body></html>
