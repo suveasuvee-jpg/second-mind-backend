@@ -19,7 +19,7 @@ app.use(
 
 app.use(express.json({ limit: "1mb" }));
 
-const SYSTEM_PROMPT = `You are Thuneyra, an intelligent personal AI assistant.
+const SYSTEM_PROMPT = `You are 2ndU, an intelligent personal AI assistant.
 
 Your job is to understand what the user wants, ask for missing information,
 make a clear plan, and provide useful results.
@@ -60,7 +60,7 @@ IMPORTANT RULES:
 
 app.get("/", (_req, res) => {
   res.json({
-    name: "Thuneyra Backend",
+    name: "2ndU Backend",
     status: "online"
   });
 });
@@ -104,7 +104,7 @@ app.post("/chat", async (req, res) => {
 
     // Search credentials stay on the server. No paid search fallback is used.
     const searchEnabled = webSearch === true ||
-      /(?:search (?:the )?(?:web|internet|online)|web search|google search|look up|latest|current price|today.s news|\bnews\b|weather|செய்தி|வானிலை|இணையத்தில்|வெப் சர்ச்|தேடிப்|தேடி|சமீபத்திய)/i.test(message);
+      /(?:search (?:the )?(?:web|internet|online)|web search|google search|look up|latest|current price|today.s news|\btoday\b|\bcurrent(?:ly)?\b|score|இன்று|இன்னைக்கு|exchange rate|\brates?\b|\bprice\b|\bSGD\b|\bINR\b|ரேட்|விலை|\bnews\b|weather|செய்தி|வானிலை|இணையத்தில்|வெப் சர்ச்|தேடிப்|தேடி|சமீபத்திய)/i.test(message);
     const requestModel = MODEL;
     let searchSources = [];
     if (searchEnabled) {
@@ -281,7 +281,7 @@ app.use((_req, res) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`Thuneyra backend running on port ${PORT}`);
+  console.log(`2ndU backend running on port ${PORT}`);
 });
 
 
