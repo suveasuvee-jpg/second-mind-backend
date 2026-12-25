@@ -104,7 +104,7 @@ app.post("/chat", async (req, res) => {
 
     // Search credentials stay on the server. No paid search fallback is used.
     const searchEnabled = webSearch === true ||
-      /(?:search (?:the )?(?:web|internet|online)|web search|google search|look up|latest|current price|today.s news|இணையத்தில்|வெப் சர்ச்|தேடிப்|தேடி|சமீபத்திய)/i.test(message);
+      /(?:search (?:the )?(?:web|internet|online)|web search|google search|look up|latest|current price|today.s news|\bnews\b|weather|செய்தி|வானிலை|இணையத்தில்|வெப் சர்ச்|தேடிப்|தேடி|சமீபத்திய)/i.test(message);
     const requestModel = MODEL;
     let searchSources = [];
     if (searchEnabled) {
@@ -114,7 +114,7 @@ app.post("/chat", async (req, res) => {
       const searchResponse = await fetch("https://api.tavily.com/search", {
         method:"POST", signal:AbortSignal.timeout(15000),
         headers:{"Content-Type":"application/json", Authorization:"Bearer " + process.env.TAVILY_API_KEY},
-        body:JSON.stringify({query,search_depth:"basic",max_results:6,include_answer:false,include_raw_content:false,auto_parameters:false})
+        body:JSON.stringify({query,search_depth:"basic",max_results:6,include_answer:false,include_raw_content:false,auto_parameters:false, ...(/\bnews\b|செய்தி/i.test(query) ? {topic:"news", time_range:"week"} : {})})
       });
       if (!searchResponse.ok) return res.status(502).json({ok:false,error:"Web search is unavailable or its free allowance has been reached. No search answer was generated."});
       const searchData = await searchResponse.json();
